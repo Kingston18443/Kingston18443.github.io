@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,83 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LiveScoreKing</title>
 <style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  background: #090d15;
-  color: white;
-  font-family: Arial, sans-serif;
-}
-header {
-  background: #111827;
-  padding: 22px;
-  border-bottom: 3px solid #eab308;
-  text-align: center;
-}
-h1 { color: #eab308; margin: 0; }
-header p { color: #aab4c5; }
-nav {
-  display: flex;
-  gap: 8px;
-  padding: 12px;
-}
-button, input, select {
-  background: #1e293b;
-  color: white;
-  border: 1px solid #475569;
-  padding: 12px;
-  border-radius: 8px;
-  font-size: 14px;
-}
-button { flex: 1; cursor: pointer; }
-button.active {
-  background: #eab308;
-  color: black;
-  font-weight: bold;
-}
-main {
-  max-width: 900px;
-  margin: auto;
-  padding: 12px;
-}
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.game {
-  background: #151e2d;
-  border: 1px solid #293548;
-  border-radius: 12px;
-  padding: 16px;
-  margin: 12px 0;
-}
-.team {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 0;
-}
-.score {
-  margin-left: auto;
-  font-size: 25px;
-  font-weight: bold;
-}
-.status {
-  color: #aab4c5;
-  font-size: 13px;
-}
-.live { color: #4ade80; }
-#message {
-  color: #aab4c5;
-  padding: 12px 0;
-}
-footer {
-  text-align: center;
-  padding: 24px;
-  color: #94a3b8;
-  font-size: 12px;
-}
+*{box-sizing:border-box}
+body{margin:0;background:#090d15;color:white;font-family:Arial,sans-serif;color-scheme:dark}
+header{background:#111827;padding:24px;text-align:center;border-bottom:3px solid #eab308}
+h1{color:#eab308;margin:0}
+p{color:#94a3b8}
+main{max-width:900px;margin:auto;padding:12px}
+nav,.controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+button,input,select{background:#1e293b;color:white;border:1px solid #475569;padding:12px;border-radius:8px;font-size:14px}
+button{flex:1;cursor:pointer}
+button.active{background:#eab308;color:black;font-weight:bold}
+.game{background:#151e2d;border:1px solid #293548;border-radius:12px;padding:16px;margin:12px 0}
+.team{display:flex;align-items:center;gap:10px;padding:10px 0}
+.score{margin-left:auto;font-size:24px;font-weight:bold}
+.status{color:#94a3b8;font-size:13px}
+.live{color:#4ade80;font-weight:bold}
+footer{text-align:center;color:#94a3b8;padding:24px;font-size:12px}
 </style>
 </head>
 <body>
@@ -90,22 +28,13 @@ footer {
 <h1>👑 LiveScoreKing</h1>
 <p>The Home of College Basketball</p>
 </header>
-
 <main>
 <nav>
-<button id="men" class="active"
-onclick="changeSport('men')">
-Men's Basketball
-</button>
-<button id="women"
-onclick="changeSport('women')">
-Women's Basketball
-</button>
+<button id="men" class="active" onclick="changeSport('men')">Men's Basketball</button>
+<button id="women" onclick="changeSport('women')">Women's Basketball</button>
 </nav>
-
 <div class="controls">
-<input type="date" id="date"
-onchange="loadScores()">
+<input type="date" id="date" onchange="loadScores()">
 <select id="filter" onchange="render()">
 <option value="all">All Games</option>
 <option value="live">Live</option>
@@ -114,151 +43,122 @@ onchange="loadScores()">
 </select>
 <button onclick="loadScores()">Refresh</button>
 </div>
-
-<h2>Scoreboard</h2>
-<div id="message">Loading real NCAA scores...</div>
+<h2>NCAA Division I Scoreboard</h2>
+<p id="message">Loading NCAA data...</p>
 <div id="games"></div>
 </main>
-
 <footer>
 LiveScoreKing © 2026<br>
-Unofficial college basketball scoreboard<br>
+Unofficial NCAA scoreboard<br>
 Data via community NCAA API
 </footer>
-
 <script>
-let sport = "men";
-let games = [];
-let requestId = 0;
+let sport="men";
+let games=[];
+let requestId=0;
+const date=document.getElementById("date");
+const message=document.getElementById("message");
+const parts=new Intl.DateTimeFormat("en-US",{
+timeZone:"America/Los_Angeles",
+year:"numeric",
+month:"2-digit",
+day:"2-digit"
+}).formatToParts(new Date());
 
-const date = document.getElementById("date");
-
-date.value = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "America/Los_Angeles",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit"
-}).format(new Date());
-
-function changeSport(value) {
-  sport = value;
-  document.getElementById("men")
-    .classList.toggle("active", value === "men");
-  document.getElementById("women")
-    .classList.toggle("active", value === "women");
-  loadScores();
+function part(type){
+return parts.find(p=>p.type===type).value;
 }
 
-function escapeText(value) {
-  return String(value ?? "").replace(
-    /[&<>"']/g,
-    c => ({
-      "&":"&amp;", "<":"&lt;", ">":"&gt;",
-      '"':"&quot;", "'":"&#39;"
-    })[c]
-  );
+date.value=part("year")+"-"+part("month")+"-"+part("day");
+
+function changeSport(value){
+sport=value;
+document.getElementById("men").classList.toggle("active",value==="men");
+document.getElementById("women").classList.toggle("active",value==="women");
+loadScores();
 }
 
-function gameTime(game) {
-  const epoch = Number(game.startTimeEpoch);
-  if (epoch > 0) {
-    return new Date(epoch * 1000)
-      .toLocaleTimeString("en-US", {
-        timeZone: "America/Los_Angeles",
-        hour: "numeric",
-        minute: "2-digit"
-      }) + " PT";
-  }
-  return game.startTime || "Time TBD";
+function esc(value){
+return String(value??"").replace(/[&<>"']/g,c=>({
+"&":"&amp;",
+"<":"&lt;",
+">":"&gt;",
+'"':"&quot;",
+"'":"&#39;"
+})[c]);
 }
 
-async function loadScores() {
-  const id = ++requestId;
-  const message = document.getElementById("message");
-  const selected = date.value.replaceAll("-", "/");
-
-  const url =
-    "https://ncaa-api.henrygd.me/scoreboard/" +
-    "basketball-" + sport + "/d1/" + selected;
-
-  message.textContent = "Updating NCAA scores...";
-
-  try {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error("API unavailable");
-    const data = await response.json();
-
-    if (id !== requestId) return;
-
-    if (!Array.isArray(data.games)) {
-      throw new Error("Unexpected data format");
-    }
-
-    games = data.games.map(item => item.game)
-      .filter(Boolean);
-
-    message.textContent =
-      games.length + " games · Updated " +
-      new Date().toLocaleTimeString("en-US", {
-        timeZone: "America/Los_Angeles"
-      }) + " PT";
-
-    render();
-
-  } catch (error) {
-    if (id !== requestId) return;
-    games = [];
-    render();
-    message.textContent =
-      "Unable to load NCAA data. Please try again.";
-  }
+function gameTime(game){
+const epoch=Number(game.startTimeEpoch);
+if(epoch>0){
+return new Date(epoch*1000).toLocaleTimeString("en-US",{
+timeZone:"America/Los_Angeles",
+hour:"numeric",
+minute:"2-digit"
+})+" PT";
+}
+return game.startTime||"Time TBD";
 }
 
-function teamRow(team, upcoming) {
-  team = team || {};
-  const rank = team.rank && team.rank !== "-"
-    ? "#" + escapeText(team.rank) + " " : "";
+async function loadScores(){
+const id=++requestId;
+if(!date.value){
+message.textContent="Select a date.";
+return;
+}
+const selected=date.value.replaceAll("-","/");
+const url="https://ncaa-api.henrygd.me/scoreboard/basketball-"+sport+"/d1/"+selected+"/all-conf";
 
-  return '<div class="team">' +
-    '<strong>' + rank +
-    escapeText(team.names?.full ||
-      team.names?.short || "TBD") +
-    '</strong><span class="score">' +
-    (upcoming ? "–" : escapeText(team.score ?? "–")) +
-    '</span></div>';
+games=[];
+document.getElementById("games").innerHTML="";
+message.textContent="Updating NCAA scores...";
+
+try{
+const response=await fetch(url);
+if(!response.ok){
+throw new Error("HTTP "+response.status);
+}
+const data=await response.json();
+if(id!==requestId)return;
+if(!Array.isArray(data.games)){
+throw new Error("Unexpected data format");
+}
+games=data.games.map(item=>item.game).filter(Boolean);
+message.textContent=games.length+" games | Retrieved "+new Date().toLocaleTimeString("en-US",{
+timeZone:"America/Los_Angeles"
+})+" PT";
+render();
+}catch(error){
+if(id!==requestId)return;
+games=[];
+document.getElementById("games").innerHTML="";
+message.textContent="Unable to load NCAA data: "+error.message;
+}
 }
 
-function render() {
-  const filter = document.getElementById("filter").value;
+function teamRow(team,upcoming){
+team=team||{};
+const rank=Number(team.rank)>0?"#"+esc(team.rank)+" ":"";
+const name=team.names?.full||team.names?.short||"TBD";
+const score=team.score==null||team.score===""?"–":team.score;
+return '<div class="team"><strong>'+rank+esc(name)+'</strong><span class="score">'+(upcoming?"–":esc(score))+'</span></div>';
+}
 
-  const visible = games.filter(game =>
-    filter === "all" || game.gameState === filter
-  ).sort((a,b) =>
-    Number(a.startTimeEpoch || 0) -
-    Number(b.startTimeEpoch || 0)
-  );
+function render(){
+const filter=document.getElementById("filter").value;
+const visible=games.filter(g=>filter==="all"||g.gameState===filter).sort((a,b)=>Number(a.startTimeEpoch||0)-Number(b.startTimeEpoch||0));
 
-  document.getElementById("games").innerHTML =
-    visible.length ? visible.map(game => {
-      const live = game.gameState === "live";
-      const upcoming = game.gameState === "pre";
-      const status = live
-        ? "● LIVE · " + (game.currentPeriod || "") +
-          " " + (game.contestClock || "")
-        : game.gameState === "final"
-          ? "Final" : gameTime(game);
+document.getElementById("games").innerHTML=visible.length?visible.map(game=>{
+const live=game.gameState==="live";
+const upcoming=game.gameState==="pre";
+const status=live?"● LIVE · "+(game.currentPeriod||"")+" "+(game.contestClock||""):game.gameState==="final"?"FINAL":upcoming?gameTime(game):(game.finalMessage||game.gameState||"Status TBD");
 
-      return '<article class="game">' +
-        '<div class="status ' + (live ? "live" : "") +
-        '">' + escapeText(status) + '</div>' +
-        teamRow(game.away, upcoming) +
-        teamRow(game.home, upcoming) +
-        '</article>';
-    }).join("") : "<p>No games to display.</p>";
+return '<article class="game"><div class="status '+(live?"live":"")+'">'+esc(status)+'</div>'+teamRow(game.away,upcoming)+teamRow(game.home,upcoming)+'<div class="status">'+esc(game.network||"TV: TBD")+'</div></article>';
+}).join(""):"<p>No matching games.</p>";
 }
 
 loadScores();
-setInterval(loadScores, 30000);
+setInterval(loadScores,30000);
 </script>
 </body>
 </html>
