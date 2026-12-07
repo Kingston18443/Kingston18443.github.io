@@ -145,5 +145,165 @@ teams.map(t=>teamRow(t,state)).join("")+
 loadScores();
 setInterval(loadScores,30000);
 </script>
+<style>
+#gameCenter{
+width:95%;
+max-width:900px;
+max-height:85vh;
+overflow:auto;
+background:#151e2d;
+color:white;
+border:1px solid #eab308;
+border-radius:14px;
+padding:16px
+}
+#gameCenter::backdrop{
+background:rgba(0,0,0,.85)
+}
+#gameCenter table{
+border-collapse:collapse;
+width:100%;
+font-size:13px
+}
+#gameCenter th,#gameCenter td{
+padding:10px;
+border-bottom:1px solid #334155;
+text-align:left;
+white-space:nowrap
+}
+#gameCenter a{
+color:#eab308;
+text-decoration:none
+}
+.boxscroll{overflow-x:auto}
+.detailsButton{
+width:100%;
+margin-top:12px;
+color:#eab308
+}
+</style>
+
+<dialog id="gameCenter">
+<button onclick="document.getElementById('gameCenter').close()">Close Game Center</button>
+<h2 style="color:#eab308">Game Center</h2>
+<div id="gameDetails"></div>
+</dialog>
+
+<script>
+const originalRender=render;
+
+render=function(){
+originalRender();
+
+const filter=document.getElementById("filter").value;
+const visible=games.filter(g=>
+filter==="all"||g.status?.type?.state===filter
+).sort((a,b)=>new Date(a.date)-new Date(b.date));
+
+document.querySelectorAll("#games .game").forEach((card,i)=>{
+const game=visible[i];
+if(!game)return;
+
+const league=sport==="men"?
+"mens-college-basketball":
+"womens-college-basketball";
+
+const button=document.createElement("button");
+button.className="detailsButton";
+button.textContent="Game Center & Player Stats";
+button.onclick=()=>openGame(game.id,league);
+card.appendChild(button);
+
+const teams=[...(game.competitions?.[0]?.competitors||[])].sort((a,b)=>
+Number(a.homeAway==="home")-Number(b.homeAway==="home"));
+
+card.querySelectorAll(".team strong").forEach((name,j)=>{
+const id=teams[j]?.team?.id;
+if(!id)return;
+const link=document.createElement("a");
+link.href="https://www.espn.com/"+league+"/team/_/id/"+encodeURIComponent(id);
+link.target="_blank";
+link.rel="noopener noreferrer";
+link.style.color="#eab308";
+link.textContent=name.textContent;
+name.replaceWith(link);
+});
+});
+};
+
+let gameRequest=0;
+
+async function openGame(id,league){
+const request=++gameRequest;
+const dialog=document.getElementById("gameCenter");
+const details=document.getElementById("gameDetails");
+
+if(!dialog.open)dialog.showModal();
+details.textContent="Loading real player statistics...";
+
+try{
+const url="https://site.api.espn.com/apis/site/v2/sports/basketball/"+league+"/summary?event="+encodeURIComponent(id);
+
+const response=await fetch(url);
+if(!response.ok)throw new Error("HTTP "+response.status);
+
+const data=await response.json();
+if(request!==gameRequest)return;
+
+const groups=data.boxscore?.players||[];
+
+let html="";
+
+for(const group of groups){
+html+="<h3>"+esc(group.team?.displayName||"Team")+"</h3>";
+
+for(const stats of group.statistics||[]){
+html+='<div class="boxscroll"><table><thead><tr><th>Player</th>';
+
+for(const label of stats.labels||[]){
+html+="<th>"+esc(label)+"</th>";
+}
+
+html+="</tr></thead><tbody>";
+
+for(const player of stats.athletes||[]){
+const athlete=player.athlete||{};
+const name=esc(athlete.displayName||"Player");
+
+html+="<tr><td>";
+
+if(athlete.id){
+html+='<a target="_blank" rel="noopener noreferrer" href="https://www.espn.com/'+league+'/player/_/id/'+encodeURIComponent(athlete.id)+'">'+name+'</a>';
+}else{
+html+=name;
+}
+
+html+="</td>";
+
+if(player.didNotPlay){
+html+='<td colspan="'+Math.max(1,(stats.labels||[]).length)+'">DNP</td>';
+}else{
+for(const value of player.stats||[]){
+html+="<td>"+esc(value)+"</td>";
+}
+}
+
+html+="</tr>";
+}
+
+html+="</tbody></table></div>";
+}
+}
+
+details.innerHTML=html||"<p>Player statistics are not available for this game yet.</p>";
+
+}catch(error){
+if(request!==gameRequest)return;
+details.textContent="Unable to load player statistics: "+error.message;
+}
+}
+
+render();
+</script>
 </body>
 </html>
