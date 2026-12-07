@@ -304,6 +304,170 @@ details.textContent="Unable to load player statistics: "+error.message;
 }
 
 render();
+<dialog id="profileCenter" style="width:95%;max-width:900px;max-height:85vh;overflow:auto;background:#151e2d;color:white;border:1px solid #eab308;border-radius:14px;padding:16px">
+<button onclick="document.getElementById('profileCenter').close()">Back</button>
+<h2 style="color:#eab308">LiveScoreKing Profile</h2>
+<div id="profileContent"></div>
+</dialog>
+
+<script>
+let profileRequest=0;
+
+function profileButton(name,type,id,league){
+const button=document.createElement("button");
+button.textContent=name;
+button.style.color="#eab308";
+button.onclick=()=>openProfile(type,id,league,name);
+return button;
+}
+
+document.addEventListener("click",function(e){
+const link=e.target.closest("a");
+if(!link)return;
+const match=link.href.match(/espn\.com\/(mens-college-basketball|womens-college-basketball)\/(player|team)\/_\/id\/(\d+)/);
+if(!match)return;
+e.preventDefault();
+openProfile(match[2],match[3],match[1],link.textContent);
+});
+
+async function openProfile(type,id,league,name){
+const request=++profileRequest;
+const dialog=document.getElementById("profileCenter");
+const content=document.getElementById("profileContent");
+
+if(!dialog.open)dialog.showModal();
+content.textContent="Loading real profile data...";
+
+const base="https://site.api.espn.com/apis/site/v2/sports/basketball/"+league;
+
+try{
+if(type==="team"){
+const response=await fetch(base+"/teams/"+id);
+if(!response.ok)throw new Error("Team data unavailable");
+const data=await response.json();
+if(request!==profileRequest)return;
+
+const team=data.team||{};
+content.innerHTML=
+'<img width="85" src="'+esc(team.logos?.[0]?.href||"")+'">'+
+'<h2>'+esc(team.displayName||name)+'</h2>'+
+'<p>'+esc(team.record?.items?.[0]?.summary||"Record unavailable")+'</p>'+
+'<h3>Team Roster</h3>';
+
+try{
+const rosterResponse=await fetch(base+"/teams/"+id+"/roster");
+if(!rosterResponse.ok)throw new Error();
+const roster=await rosterResponse.json();
+if(request!==profileRequest)return;
+
+const players=(roster.athletes||[]).flatMap(a=>a.items||[a]);
+
+if(!players.length){
+content.append("Roster unavailable.");
+}
+
+for(const player of players){
+const row=document.createElement("div");
+row.className="game";
+
+if(player.headshot?.href){
+const img=document.createElement("img");
+img.src=player.headshot.href;
+img.width=55;
+row.appendChild(img);
+}
+
+row.appendChild(profileButton(
+player.displayName||player.fullName||"Player",
+"player",player.id,league
+));
+
+const info=document.createElement("p");
+info.textContent=[
+player.jersey?"#"+player.jersey:"",
+player.position?.displayName,
+player.displayHeight,
+player.displayWeight
+].filter(Boolean).join(" · ");
+
+row.appendChild(info);
+content.appendChild(row);
+}
+}catch(error){
+if(request===profileRequest)content.append("Roster data unavailable.");
+}
+
+}else{
+const playerBase="https://site.web.api.espn.com/apis/common/v3/sports/basketball/"+league+"/athletes/"+id;
+
+const response=await fetch(playerBase);
+if(!response.ok)throw new Error("Player data unavailable");
+const data=await response.json();
+if(request!==profileRequest)return;
+
+const player=data.athlete||data;
+
+content.innerHTML=
+'<img width="120" src="'+esc(player.headshot?.href||"")+'">'+
+'<h2>'+esc(player.displayName||player.fullName||name)+'</h2>';
+
+const fields=[
+["Position",player.position?.displayName],
+["Height",player.displayHeight],
+["Weight",player.displayWeight],
+["Jersey",player.jersey],
+["College",player.team?.displayName],
+["Hometown",[player.birthPlace?.city,player.birthPlace?.state].filter(Boolean).join(", ")]
+];
+
+for(const field of fields){
+const p=document.createElement("p");
+p.textContent=field[0]+": "+(field[1]||"Unavailable");
+content.appendChild(p);
+}
+
+if(player.team?.id){
+content.appendChild(profileButton(
+player.team.displayName||"View Team",
+"team",player.team.id,league
+));
+}
+
+const heading=document.createElement("h3");
+heading.textContent="Season Statistics";
+content.appendChild(heading);
+
+try{
+const statsResponse=await fetch(playerBase+"/overview");
+if(!statsResponse.ok)throw new Error();
+const overview=await statsResponse.json();
+if(request!==profileRequest)return;
+
+const stats=overview.statistics;
+const labels=stats?.labels||[];
+const values=stats?.splits?.[0]?.stats||[];
+
+if(!values.length){
+content.append("Season averages unavailable.");
+}
+
+values.forEach((value,i)=>{
+const p=document.createElement("p");
+p.textContent=(labels[i]||"Statistic")+": "+value;
+content.appendChild(p);
+});
+
+}catch(error){
+if(request===profileRequest)content.append("Season statistics unavailable.");
+}
+}
+
+}catch(error){
+if(request!==profileRequest)return;
+content.textContent=name+" — Profile data unavailable. Please try again later.";
+}
+}
+</script>
 </script>
 </body>
 </html>
